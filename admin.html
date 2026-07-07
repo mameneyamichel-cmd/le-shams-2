@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Le Shams</title>
+  <style>
+    body { font-family: sans-serif; background: #242322; color: #f2ede2; margin: 0; padding: 20px; }
+    h1 { color: #e8c34a; text-align: center; }
+    .order-card { background: #302f2d; border-left: 4px solid #e8c34a; padding: 15px; margin-bottom: 15px; border-radius: 4px; }
+    .order-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; color: #f2dd93; }
+    .order-items { margin: 10px 0; font-size: 14px; line-height: 1.5; }
+    .done-btn { background: #d9622b; color: white; border: none; padding: 10px 15px; border-radius: 3px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 10px;}
+    .done-btn:hover { background: #e8c34a; color: #242322; }
+    .empty-msg { text-align: center; color: #c9c2b3; margin-top: 50px; font-style: italic; }
+  </style>
+  <!-- Scripts Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+  <h1>Commandes en cours</h1>
+  <div id="ordersContainer">
+    <div class="empty-msg">Chargement des commandes...</div>
+  </div>
+
+  <script>
+    // ⚠️ COLOREZ VOS CLÉS FIREBASE ICI (les mêmes que pour le-shams.html)
+    const firebaseConfig = {
+      apiKey: "AIzaSyCIFgqgXzCqMh5DJMt6c5A_LPFCHghQ9as",
+      authDomain: "le-shams-75e12.firebaseapp.com",
+      projectId: "le-shams-75e12",
+      storageBucket: "vle-shams-75e12.firebasestorage.app",
+      messagingSenderId: "1061709140656",
+      appId: "1:1061709140656:web:9d485848abc3cae7536175"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const container = document.getElementById('ordersContainer');
+
+    // Écoute des commandes en temps réel
+    db.collection("orders").where("status", "==", "nouvelle")
+      .onSnapshot((querySnapshot) => {
+        container.innerHTML = ''; // On vide le conteneur
+        
+        if (querySnapshot.empty) {
+          container.innerHTML = '<div class="empty-msg">Aucune commande en cours. C\'est calme !</div>';
+          return;
+        }
+
+        querySnapshot.forEach((doc) => {
+          const order = doc.data();
+          
+          let itemsHtml = "";
+          order.items.forEach(item => {
+            const supps = item.supps && item.supps.length > 0 ? ` <i>(+ ${item.supps.join(', ')})</i>` : "";
+            itemsHtml += `<div>- 1x ${item.name}${supps}</div>`;
+          });
+
+          const html = `
+            <div class="order-card" id="${doc.id}">
+              <div class="order-header">
+                <span>${order.time} - ${order.customerName}</span>
+                <span>${order.total}€</span>
+              </div>
+              <div style="font-size: 12px; color: #c9c2b3; margin-bottom: 8px;">Prévu pour le : ${order.date.split('-').reverse().join('/')}</div>
+              <div class="order-items">${itemsHtml}</div>
+              <button class="done-btn" onclick="markAsDone('${doc.id}')">Marquer comme traitée ✓</button>
+            </div>
+          `;
+          container.innerHTML += html;
+        });
+    });
+
+    // Fonction pour masquer une commande une fois traitée
+    window.markAsDone = function(orderId) {
+      if(confirm("Êtes-vous sûr de vouloir archiver cette commande ?")) {
+        db.collection("orders").doc(orderId).update({ status: "terminee" })
+          .catch(err => alert("Erreur lors de la mise à jour : " + err));
+      }
+    }
+  </script>
+</body>
+</html>

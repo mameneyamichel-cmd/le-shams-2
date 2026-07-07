@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Shams — Restaurant et Pizzeria au feu de bois</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Yellowtail&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- 🔴 NOUVEAU : Scripts pour connecter le site à Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+<style>
+  :root{
+    --bg-dark:#242322;
+    --bg-panel:#302f2d;
+    --bg-panel-2:#3a3835;
+    --gold:#e8c34a;
+    --gold-soft:#f2dd93;
+    --ember:#d9622b;
+    --cream:#f2ede2;
+    --cream-dim:#c9c2b3;
+    --line: rgba(232,195,74,0.28);
+    --full: #6b5a4a;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg-dark);
+    color:var(--cream);
+    font-family:'Jost', sans-serif;
+    font-weight:300;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.eyebrow{ font-family:'Cinzel', serif; letter-spacing:.04em; }
+  a{color:inherit;}
+
+  /* ---------- SUN SIGNATURE ---------- */
+  .sun-wrap{ position:relative; width:100%; display:flex; justify-content:center; }
+  .sun-svg{ width:min(560px, 90vw); height:auto; opacity:.9; }
+  .sun-ray-group{ transform-origin:280px 280px; animation:spin 90s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+  .sun-core{ animation:pulse 6s ease-in-out infinite; transform-origin:280px 280px; }
+  @keyframes pulse{ 0%,100%{ opacity:.85; } 50%{ opacity:1; } }
+  @media (prefers-reduced-motion: reduce){
+    .sun-ray-group, .sun-core{ animation:none; }
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    position:sticky; top:0; z-index:40;
+    background:rgba(36,35,34,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{
+    max-width:1180px; margin:0 auto; padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo-mini{ font-family:'Yellowtail', cursive; font-size:28px; color:var(--gold); }
+  .nav-links{ display:flex; align-items:center; gap:28px; font-size:14px; letter-spacing:.03em; }
+  .nav-links a{ text-decoration:none; color:var(--cream-dim); transition:color .2s; }
+  .nav-links a:hover{ color:var(--gold); }
+  .cart-btn{
+    display:flex; align-items:center; gap:8px;
+    background:transparent; border:1px solid var(--gold);
+    color:var(--gold); padding:8px 16px; border-radius:2px;
+    cursor:pointer; font-family:'Jost'; font-size:14px; letter-spacing:.05em;
+    transition:background .2s, color .2s;
+  }
+  .cart-btn:hover{ background:var(--gold); color:var(--bg-dark); }
+  .cart-count{
+    background:var(--ember); color:#fff; border-radius:50%;
+    width:20px; height:20px; font-size:11px; display:flex;
+    align-items:center; justify-content:center;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{ position:relative; padding:36px 24px 40px; text-align:center; overflow:hidden; }
+  .hero-title{
+    font-family:'Yellowtail', cursive; color:var(--gold);
+    font-size:clamp(58px, 12vw, 110px); line-height:1; margin:0;
+    text-shadow:0 0 40px rgba(232,195,74,.25);
+    position:relative; z-index:2;
+  }
+  .hero-sub{
+    font-size:15px; letter-spacing:.28em; text-transform:uppercase;
+    color:var(--cream-dim); margin-top:10px; position:relative; z-index:2;
+  }
+  .hero-line{ width:90px; height:1px; background:var(--line); margin:22px auto; position:relative; z-index:2; }
+  .hero-sun{ position:absolute; top:-40px; left:50%; transform:translateX(-50%); z-index:1; }
+  .hero-cta{
+    position:relative; z-index:2; display:inline-block; margin-top:8px;
+    background:var(--ember); color:#fff; text-decoration:none;
+    padding:14px 34px; border-radius:2px; font-size:14px;
+    letter-spacing:.1em; text-transform:uppercase; font-family:'Cinzel';
+    transition:transform .2s, box-shadow .2s;
+    box-shadow:0 8px 24px rgba(217,98,43,.25);
+  }
+  .hero-cta:hover{ transform:translateY(-2px); box-shadow:0 12px 30px rgba(217,98,43,.35); }
+
+  /* ---------- SECTIONS ---------- */
+  .section{ max-width:1180px; margin:0 auto; padding:60px 24px; }
+  .section-head{ text-align:center; margin-bottom:44px; }
+  .eyebrow{ color:var(--gold); font-size:13px; letter-spacing:.3em; text-transform:uppercase; }
+  .section-title{ font-size:clamp(24px,4vw,34px); margin:10px 0 0; color:var(--cream); }
+  .divider{
+    width:120px; height:1px; background:var(--line); margin:18px auto 0;
+  }
+
+  .menu-cols{ display:grid; grid-template-columns:1fr 1fr; gap:0 56px; }
+  @media (max-width:800px){ .menu-cols{ grid-template-columns:1fr; } }
+  .menu-col-title{
+    font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold-soft);
+    border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:6px;
+  }
+
+  .pizza-card{ padding:20px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
+  .pizza-top{ display:flex; justify-content:space-between; align-items:baseline; gap:14px; }
+  .pizza-name{ color:var(--gold); font-size:17px; font-weight:500; }
+  .pizza-price{ color:var(--gold-soft); font-family:'Cinzel'; font-size:15px; white-space:nowrap; border:1px solid var(--line); border-radius:50%; width:44px; height:44px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pizza-desc{ color:var(--cream-dim); font-size:14px; margin-top:4px; line-height:1.5; }
+
+  .pizza-controls{ display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+  .pizza-controls-row{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  
+  .supp-control{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--cream-dim); }
+  .supp-select{ background: transparent; border: 1px solid var(--line); color: var(--cream); padding: 6px; border-radius: 2px; font-family: 'Jost'; font-size: 13px; max-width: 150px; }
+  .supp-select option { background: var(--bg-dark); }
+  .supp-add-btn{ background: transparent; border: 1px solid var(--gold); color: var(--gold); width: 28px; height: 28px; border-radius: 2px; cursor: pointer; font-size: 16px; display:flex; align-items:center; justify-content:center; transition: .2s; }
+  .supp-add-btn:hover{ background: var(--gold); color: var(--bg-dark); }
+  
+  .supp-tags { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .supp-tag { background: var(--bg-panel-2); border: 1px solid var(--line); color: var(--cream-dim); font-size: 11px; padding: 4px 8px; border-radius: 12px; display: flex; align-items: center; gap: 6px; }
+  .supp-tag-rm { color: var(--ember); cursor: pointer; font-weight: bold; font-size: 14px; }
+
+  .add-btn{
+    background:none; border:1px solid var(--gold); color:var(--gold);
+    padding:8px 18px; border-radius:2px; font-size:12px; letter-spacing:.08em;
+    text-transform:uppercase; cursor:pointer; transition:background .2s,color .2s;
+    font-family:'Jost';
+  }
+  .add-btn:hover{ background:var(--gold); color:var(--bg-dark); }
+
+  .base-divider{
+    grid-column:1/-1; text-align:center; margin:50px 0 34px;
+  }
+  .base-divider .eyebrow{ display:block; }
+
+  .note{ text-align:center; color:var(--cream-dim); font-size:13px; margin-top:36px; letter-spacing:.05em;}
+  .note b{ color:var(--gold-soft); }
+
+  /* ---------- ORDER / TIME SLOT ---------- */
+  .order-panel{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:6px;
+    padding:32px; max-width:760px; margin:0 auto;
+  }
+  .order-empty{ text-align:center; color:var(--cream-dim); font-size:14px; padding:30px 0;}
+  .cart-list{ display:flex; flex-direction:column; gap:0; margin-bottom:20px; }
+  .cart-item{ display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:14px; }
+  .cart-item-name{ color:var(--gold-soft); }
+  .cart-item-supp{ color:var(--cream-dim); font-size:12px; margin-top: 4px; }
+  .cart-item-right{ display:flex; align-items:center; gap:14px; }
+  .remove-btn{ background:none; border:none; color:var(--ember); cursor:pointer; font-size:13px; }
+  .cart-total{ display:flex; justify-content:space-between; font-family:'Cinzel'; font-size:16px; color:var(--gold); padding-top:10px; margin-bottom: 20px;}
+
+  .name-input { width: 100%; padding: 12px; background: transparent; border: 1px solid var(--line); color: var(--cream); font-family: 'Jost'; font-size: 14px; border-radius: 4px; margin-bottom: 20px; box-sizing: border-box; }
+  .name-input:focus { outline: none; border-color: var(--gold); }
+
+  .date-row{ display:flex; gap:10px; overflow-x:auto; margin:10px 0 20px; padding-bottom:4px; }
+  .date-pill{
+    flex-shrink:0; border:1px solid var(--line); background:transparent; color:var(--cream);
+    padding:10px 16px; border-radius:20px; cursor:pointer; font-size:13px; text-align:center;
+    font-family:'Jost'; transition:.2s;
+  }
+  .date-pill span{ display:block; font-size:11px; color:var(--cream-dim); text-transform:uppercase; letter-spacing:.05em;}
+  .date-pill.active{ background:var(--gold); color:var(--bg-dark); border-color:var(--gold); }
+  .date-pill.active span{ color:var(--bg-dark); }
+
+  .slot-group-title{ font-size:12px; letter-spacing:.15em; text-transform:uppercase; color:var(--gold-soft); margin:18px 0 10px; }
+  .slot-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(78px,1fr)); gap:8px; }
+  .slot-btn{
+    border:1px solid var(--line); background:transparent; color:var(--cream);
+    padding:9px 4px; border-radius:4px; cursor:pointer; font-size:13px; font-family:'Jost';
+    transition:.15s;
+  }
+  .slot-btn:hover:not(:disabled){ border-color:var(--gold); color:var(--gold); }
+  .slot-btn.active{ background:var(--ember); border-color:var(--ember); color:#fff; }
+  .slot-btn:disabled{ color:var(--full); border-color:rgba(255,255,255,.06); cursor:not-allowed; text-decoration:line-through; }
+  .slot-loading{ color:var(--cream-dim); font-size:13px; }
+
+  .confirm-btn{
+    width:100%; margin-top:26px; background:var(--gold); color:var(--bg-dark);
+    border:none; padding:16px; font-family:'Cinzel'; font-size:14px; letter-spacing:.1em;
+    text-transform:uppercase; border-radius:3px; cursor:pointer; transition:.2s;
+  }
+  .confirm-btn:hover:not(:disabled){ background:var(--gold-soft); }
+  .confirm-btn:disabled{ background:var(--full); color:#8a8479; cursor:not-allowed; }
+
+  /* ---------- CART DRAWER ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:60;
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+  .drawer{
+    position:fixed; top:0; right:0; height:100%; width:min(400px,90vw);
+    background:var(--bg-panel); z-index:61; transform:translateX(100%);
+    transition:transform .3s ease; padding:26px; overflow-y:auto;
+    border-left:1px solid var(--line);
+  }
+  .drawer.open{ transform:translateX(0); }
+  .drawer-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .drawer-close{ background:none; border:none; color:var(--cream); font-size:22px; cursor:pointer; }
+  .drawer-cta{
+    display:block; text-align:center; background:var(--ember); color:#fff;
+    text-decoration:none; padding:14px; border-radius:3px; margin-top:20px;
+    font-family:'Cinzel'; font-size:13px; letter-spacing:.08em; text-transform:uppercase;
+  }
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:80;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background:var(--bg-panel-2); border:1px solid var(--gold); border-radius:8px;
+    padding:40px 32px; max-width:420px; text-align:center;
+  }
+  .modal h3{ color:var(--gold); font-size:22px; margin-bottom:14px; }
+  .modal p{ color:var(--cream-dim); font-size:14px; line-height:1.6; }
+  .modal b{ color:var(--gold-soft); }
+  .modal-close{
+    margin-top:22px; background:var(--gold); color:var(--bg-dark); border:none;
+    padding:12px 30px; border-radius:3px; cursor:pointer; font-family:'Cinzel'; font-size:13px;
+    letter-spacing:.08em; text-transform:uppercase;
+  }
+
+  footer{ text-align:center; padding:40px 24px 50px; color:var(--cream-dim); font-size:12px; border-top:1px solid var(--line); }
+  footer .logo-mini{ display:block; margin-bottom:8px; font-size:24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo-mini">Le Shams</div>
+    <div class="nav-links">
+      <a href="#menu">Menu</a>
+      <a href="#commande">Commander</a>
+      <button class="cart-btn" id="openCartBtn">Panier <span class="cart-count" id="cartCount">0</span></button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-sun sun-wrap">
+    <svg class="sun-svg" viewBox="0 0 560 560" xmlns="http://www.w3.org/2000/svg">
+      <g class="sun-ray-group" stroke="#e8c34a" stroke-width="1.4" opacity="0.55">
+        <g id="rays"></g>
+      </g>
+      <circle class="sun-core" cx="280" cy="280" r="46" fill="none" stroke="#e8c34a" stroke-width="1.6" opacity="0.7"/>
+      <circle cx="280" cy="280" r="30" fill="#e8c34a" opacity="0.12"/>
+    </svg>
+  </div>
+  <h1 class="hero-title">Le Shams</h1>
+  <div class="hero-sub">Restaurant &amp; Pizzeria au feu de bois</div>
+  <div class="hero-line"></div>
+  <p style="max-width:480px;margin:0 auto;color:var(--cream-dim);font-size:14px;line-height:1.7;position:relative;z-index:2;">
+    Choisissez vos pizzas, ajoutez vos suppléments et réservez votre créneau.
+    Le règlement se fait sur place, à votre arrivée.
+  </p>
+  <a href="#menu" class="hero-cta">Voir la carte</a>
+</section>
+
+<section class="section" id="menu">
+  <div class="section-head">
+    <div class="eyebrow">Cuites au feu de bois</div>
+    <h2 class="section-title">Nos Pizzas Base Tomate</h2>
+    <div class="divider"></div>
+  </div>
+  <div class="menu-cols" id="tomateGrid"></div>
+</section>
+
+<section class="section" style="padding-top:0;">
+  <div class="section-head">
+    <div class="eyebrow">Sans base tomate</div>
+    <h2 class="section-title">Nos Pizzas Base Blanche</h2>
+    <div class="divider"></div>
+  </div>
+  <div class="menu-cols" id="blancheGrid"></div>
+  <p class="note">Supplément un ingrédient : <b>+2€</b> par pizza</p>
+</section>
+
+<section class="section" id="commande">
+  <div class="section-head">
+    <div class="eyebrow">Étape suivante</div>
+    <h2 class="section-title">Votre commande</h2>
+    <div class="divider"></div>
+  </div>
+  <div class="order-panel">
+    <div id="orderEmpty" class="order-empty">Votre panier est vide. Ajoutez des pizzas depuis la carte ci-dessus.</div>
+    <div id="orderContent" style="display:none;">
+      <div class="cart-list" id="orderCartList"></div>
+      <div class="cart-total"><span>Total</span><span id="orderTotal">0€</span></div>
+
+      <div class="slot-group-title">Vos informations</div>
+      <input type="text" id="orderName" class="name-input" placeholder="Saisissez votre nom ou prénom" required>
+
+      <div class="slot-group-title">Choisissez une date</div>
+      <div class="date-row" id="dateRow"></div>
+
+      <div id="slotArea"></div>
+
+      <button class="confirm-btn" id="confirmBtn" disabled>Valider la réservation</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="logo-mini">Le Shams</div>
+  Restaurant &amp; Pizzeria au feu de bois — Service midi 11h30–14h30 · soir 18h00–22h30, tous les jours.<br>
+  Paiement sur place. Aucune information de paiement n'est demandée en ligne.
+</footer>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3 style="margin:0;color:var(--gold);font-family:'Cinzel';font-size:18px;">Votre panier</h3>
+    <button class="drawer-close" id="closeDrawerBtn">&times;</button>
+  </div>
+  <div id="drawerEmpty" style="color:var(--cream-dim);font-size:14px;">Aucune pizza sélectionnée pour le moment.</div>
+  <div class="cart-list" id="drawerCartList"></div>
+  <div class="cart-total" id="drawerTotalWrap" style="display:none;"><span>Total</span><span id="drawerTotal">0€</span></div>
+  <a href="#commande" class="drawer-cta" id="drawerCta" style="display:none;">Choisir un créneau</a>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Réservation enregistrée</h3>
+    <p id="modalText"></p>
+    <button class="modal-close" id="modalCloseBtn">Fermer</button>
+  </div>
+</div>
+
+<script>
+/* ---------------- CONNEXION FIREBASE ---------------- */
+// ⚠️ COLOREZ VOS CLÉS FIREBASE ICI (Remplacez les fausses valeurs)
+const firebaseConfig = {
+  apiKey: "AIzaSyCIFgqgXzCqMh5DJMt6c5A_LPFCHghQ9as",
+  authDomain: "le-shams-75e12.firebaseapp.com",
+  projectId: "le-shams-75e12",
+  storageBucket: "le-shams-75e12.firebasestorage.app",
+  messagingSenderId: "11061709140656",
+  appId: "1:1061709140656:web:9d485848abc3cae7536175"
+};
+
+// Initialisation de Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* ---------------- DATA ---------------- */
+const TOMATE = [
+  {name:"Anchois", desc:"Anchois, olives", price:10},
+  {name:"Fromage", desc:"Emmental, olives", price:11},
+  {name:"Merguez", desc:"Merguez, emmental, olives", price:13},
+  {name:"Jambon", desc:"Jambon cuit, emmental, olives", price:13},
+  {name:"Madrilène", desc:"Chorizo, poivrons, emmental, olives", price:14},
+  {name:"Royale", desc:"Jambon cuit, champignons frais, emmental, olives", price:14},
+  {name:"4 Fromages", desc:"Mozzarella, roquefort, chèvre, emmental, olives", price:14},
+  {name:"Napolitaine", desc:"Anchois, tranches de tomates, mozzarella, olives", price:14},
+  {name:"Jardinière", desc:"Courgettes, oignons, poivrons, champignons frais, olives (sans fromage)", price:14},
+  {name:"Nathan's", desc:"Chèvre, oignons, tomates confites, parmesan, olives", price:15},
+  {name:"Lionel", desc:"Merguez, oignons, champignons frais, œuf, emmental, olives", price:15},
+  {name:"Arménienne", desc:"Viande hachée, poivrons, oignons, emmental, olives", price:15},
+  {name:"Alexandrie", desc:"Fruits de mer sautés à l'ail, persil, emmental, olives", price:15},
+  {name:"Parmesan", desc:"Tomates fraîches, oignons, poivrons rouges et verts, parmesan, olives", price:15},
+  {name:"Shams", desc:"Aubergines, mozzarella, jambon cru de pays, emmental, olives", price:15},
+  {name:"Kebab", desc:"Viande de kebab, oignons, mozzarella, emmental, olives", price:15},
+  {name:"Ludo", desc:"Magret, chèvre, oignons, emmental, olives", price:16},
+];
+const BLANCHE = [
+  {name:"Chèvre - Miel", desc:"Chèvre, miel, emmental, olives", price:14},
+  {name:"Tartiflette", desc:"Lardons, oignons, reblochon, pommes de terre, emmental, olives", price:15},
+  {name:"Nadou Indian", desc:"Blancs de poulet au curry, ananas, emmental, olives", price:15},
+  {name:"Chéops", desc:"Saumon fumé, oignons, champignons frais, emmental, olives", price:15},
+  {name:"Cléopâtre", desc:"Blanc de poulet, oignons, poivrons, emmental, olives", price:15},
+];
+
+const INGREDIENTS = [
+  "Ananas", "Anchois", "Aubergines", "Blanc de poulet", "Blancs de poulet au curry",
+  "Champignons frais", "Chèvre", "Chorizo", "Courgettes", "Emmental",
+  "Fruits de mer", "Jambon cru de pays", "Jambon cuit", "Lardons", "Magret",
+  "Merguez", "Miel", "Mozzarella", "Œuf", "Oignons", "Olives", "Parmesan",
+  "Persil", "Poivrons", "Pommes de terre", "Reblochon", "Roquefort",
+  "Saumon fumé", "Tomates confites", "Tomates fraîches", "Viande de kebab", "Viande hachée"
+];
+
+const SUPP_PRICE = 2;
+const MAX_PER_SLOT = 15;
+
+/* ---------------- STATE ---------------- */
+let cart = []; // {id, name, price, supps: [], total}
+let selectedDate = null; // 'YYYY-MM-DD'
+let selectedTime = null; // 'HH:MM'
+let idCounter = 1;
+
+/* ---------------- SUN RAYS ---------------- */
+(function drawRays(){
+  const raysEl = document.getElementById('rays');
+  const cx=280, cy=280, rInner=52, rOuter=270;
+  let html='';
+  for(let i=0;i<24;i++){
+    const angle = (i/24) * Math.PI*2;
+    const x1 = cx + rInner*Math.cos(angle);
+    const y1 = cy + rInner*Math.sin(angle);
+    const len = (i%2===0) ? rOuter : rOuter*0.72;
+    const x2 = cx + len*Math.cos(angle);
+    const y2 = cy + len*Math.sin(angle);
+    html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }
+  raysEl.innerHTML = html;
+})();
+
+/* ---------------- RENDER MENU ---------------- */
+function pizzaCard(p){
+  const uid = 'p'+Math.random().toString(36).slice(2,9);
+  const optionsHtml = INGREDIENTS.map(i => `<option value="${i}">${i}</option>`).join('');
+  
+  return `
+  <div class="pizza-card" data-uid="${uid}" data-name="${p.name}" data-price="${p.price}">
+    <div class="pizza-top">
+      <div class="pizza-name">${p.name}</div>
+      <div class="pizza-price">${p.price}€</div>
+    </div>
+    <div class="pizza-desc">${p.desc}</div>
+    <div class="pizza-controls">
+      <div class="supp-tags"></div>
+      <div class="pizza-controls-row">
+        <div class="supp-control">
+          <select class="supp-select">
+            <option value="">+ Supplément (2€)</option>
+            ${optionsHtml}
+          </select>
+          <button type="button" class="supp-add-btn">+</button>
+        </div>
+        <button type="button" class="add-btn">Ajouter au panier</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMenu(){
+  document.getElementById('tomateGrid').innerHTML = TOMATE.map(p=>pizzaCard(p)).join('');
+  document.getElementById('blancheGrid').innerHTML = BLANCHE.map(p=>pizzaCard(p)).join('');
+
+  document.querySelectorAll('.pizza-card').forEach(card=>{
+    let currentSupps = [];
+    const suppSelect = card.querySelector('.supp-select');
+    const suppAddBtn = card.querySelector('.supp-add-btn');
+    const suppTagsContainer = card.querySelector('.supp-tags');
+
+    const renderTags = () => {
+      suppTagsContainer.innerHTML = currentSupps.map((supp, idx) => 
+        `<div class="supp-tag">${supp} <span class="supp-tag-rm" data-idx="${idx}">&times;</span></div>`
+      ).join('');
+
+      suppTagsContainer.querySelectorAll('.supp-tag-rm').forEach(rmBtn => {
+        rmBtn.addEventListener('click', (e) => {
+          const index = parseInt(e.target.dataset.idx);
+          currentSupps.splice(index, 1);
+          renderTags();
+        });
+      });
+    };
+
+    suppAddBtn.addEventListener('click', () => {
+      if(suppSelect.value !== "") {
+        currentSupps.push(suppSelect.value);
+        suppSelect.value = "";
+        renderTags();
+      }
+    });
+
+    card.querySelector('.add-btn').addEventListener('click', ()=>{
+      const name = card.dataset.name;
+      const price = parseFloat(card.dataset.price);
+      const total = price + (currentSupps.length * SUPP_PRICE);
+      cart.push({id: idCounter++, name, price, supps: [...currentSupps], total});
+      
+      currentSupps = [];
+      renderTags();
+      renderCart();
+      flashAdded(card);
+    });
+  });
+}
+
+function flashAdded(card){
+  const btn = card.querySelector('.add-btn');
+  const old = btn.textContent;
+  btn.textContent = 'Ajouté ✓';
+  setTimeout(()=>{ btn.textContent = old; }, 900);
+}
+
+/* ---------------- CART RENDER ---------------- */
+function cartItemRow(item, removable){
+  const suppText = item.supps.length > 0 
+    ? `<div class="cart-item-supp">+ ${item.supps.join(', ')}</div>` 
+    : '';
+    
+  return `
+  <div class="cart-item">
+    <div>
+      <div class="cart-item-name">${item.name}</div>
+      ${suppText}
+    </div>
+    <div class="cart-item-right">
+      <span>${item.total}€</span>
+      ${removable ? `<button class="remove-btn" data-id="${item.id}">Retirer</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderCart(){
+  const total = cart.reduce((s,i)=>s+i.total,0);
+
+  // drawer
+  const drawerList = document.getElementById('drawerCartList');
+  const drawerEmpty = document.getElementById('drawerEmpty');
+  const drawerTotalWrap = document.getElementById('drawerTotalWrap');
+  const drawerCta = document.getElementById('drawerCta');
+  document.getElementById('cartCount').textContent = cart.length;
+
+  if(cart.length===0){
+    drawerList.innerHTML=''; drawerEmpty.style.display='block';
+    drawerTotalWrap.style.display='none'; drawerCta.style.display='none';
+  } else {
+    drawerEmpty.style.display='none';
+    drawerList.innerHTML = cart.map(i=>cartItemRow(i,true)).join('');
+    drawerTotalWrap.style.display='flex'; drawerCta.style.display='block';
+    document.getElementById('drawerTotal').textContent = total+'€';
+  }
+
+  // order section
+  const orderEmpty = document.getElementById('orderEmpty');
+  const orderContent = document.getElementById('orderContent');
+  if(cart.length===0){
+    orderEmpty.style.display='block'; orderContent.style.display='none';
+  } else {
+    orderEmpty.style.display='none'; orderContent.style.display='block';
+    document.getElementById('orderCartList').innerHTML = cart.map(i=>cartItemRow(i,true)).join('');
+    document.getElementById('orderTotal').textContent = total+'€';
+  }
+
+  // remove handlers
+  document.querySelectorAll('.remove-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = parseInt(btn.dataset.id);
+      cart = cart.filter(i=>i.id!==id);
+      renderCart();
+      renderSlots(); 
+    });
+  });
+
+  updateConfirmState();
+  if(cart.length>0) renderSlots();
+}
+
+/* ---------------- DRAWER TOGGLE ---------------- */
+const overlay = document.getElementById('overlay');
+const drawer = document.getElementById('drawer');
+function openDrawer(){ overlay.classList.add('open'); drawer.classList.add('open'); }
+function closeDrawer(){ overlay.classList.remove('open'); drawer.classList.remove('open'); }
+document.getElementById('openCartBtn').addEventListener('click', openDrawer);
+document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+overlay.addEventListener('click', closeDrawer);
+document.getElementById('drawerCta').addEventListener('click', closeDrawer);
+
+/* ---------------- DATES ---------------- */
+const DAY_NAMES = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+function fmtDate(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function renderDates(){
+  const row = document.getElementById('dateRow');
+  const today = new Date();
+  let html='';
+  for(let i=0;i<7;i++){
+    const d = new Date(today); d.setDate(today.getDate()+i);
+    const iso = fmtDate(d);
+    const label = i===0 ? "Aujourd'hui" : (i===1 ? "Demain" : DAY_NAMES[d.getDay()]);
+    html += `<button type="button" class="date-pill" data-date="${iso}"><span>${label}</span>${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}</button>`;
+  }
+  row.innerHTML = html;
+  row.querySelectorAll('.date-pill').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      row.querySelectorAll('.date-pill').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedDate = btn.dataset.date;
+      selectedTime = null;
+      renderSlots();
+    });
+  });
+  row.querySelector('.date-pill').classList.add('active');
+  selectedDate = fmtDate(today);
+}
+
+/* ---------------- TIME SLOTS (FIREBASE) ---------------- */
+function pad(n){ return String(n).padStart(2,'0'); }
+function generateSlots(){
+  const slots = [];
+  function pushRange(startH,startM,endH,endM){
+    let h=startH, m=startM;
+    while(h<endH || (h===endH && m<=endM)){
+      slots.push(`${pad(h)}:${pad(m)}`);
+      m+=15;
+      if(m>=60){ m-=60; h++; }
+    }
+  }
+  pushRange(11,30,14,30);
+  pushRange(18,0,22,30);
+  return slots;
+}
+const ALL_SLOTS = generateSlots();
+const LUNCH_SLOTS = ALL_SLOTS.filter(t=>t < "16:00");
+const DINNER_SLOTS = ALL_SLOTS.filter(t=>t >= "16:00");
+
+async function getSlotCount(dateStr, timeStr){
+  try {
+    const docRef = db.collection("slots").doc(`${dateStr}_${timeStr}`);
+    const doc = await docRef.get();
+    if (doc.exists) {
+      return doc.data().count || 0;
+    }
+    return 0;
+  } catch(e) {
+    console.error("Erreur lecture créneau:", e);
+    return 0;
+  }
+}
+
+async function renderSlots(){
+  const area = document.getElementById('slotArea');
+  if(!selectedDate){ area.innerHTML=''; return; }
+
+  const now = new Date();
+  const isToday = selectedDate === fmtDate(now);
+  const nowMinutes = now.getHours()*60 + now.getMinutes() + 20; 
+
+  const cartCount = cart.length;
+
+  area.innerHTML = `<div class="slot-loading">Vérification des disponibilités…</div>`;
+
+  async function buildGroup(title, slots){
+    const filtered = slots.filter(t=>{
+      if(!isToday) return true;
+      const [h,m] = t.split(':').map(Number);
+      return (h*60+m) >= nowMinutes;
+    });
+    if(filtered.length===0) return '';
+    
+    // Requête asynchrone à Firebase pour chaque créneau
+    const counts = await Promise.all(filtered.map(t => getSlotCount(selectedDate, t)));
+
+    let html = `<div class="slot-group-title">${title}</div><div class="slot-grid">`;
+    filtered.forEach((t, idx)=>{
+      const count = counts[idx];
+      const full = (count + cartCount) > MAX_PER_SLOT;
+      const active = t===selectedTime ? 'active' : '';
+      html += `<button type="button" class="slot-btn ${active}" data-time="${t}" ${full?'disabled':''}>${t}</button>`;
+    });
+    html += `</div>`;
+    return html;
+  }
+
+  const lunchHtml = await buildGroup('Service midi · 11h30 – 14h30', LUNCH_SLOTS);
+  const dinnerHtml = await buildGroup('Service soir · 18h00 – 22h30', DINNER_SLOTS);
+
+  if(!lunchHtml && !dinnerHtml){
+    area.innerHTML = `<div class="slot-loading">Plus de créneau disponible aujourd'hui. Choisissez un autre jour.</div>`;
+  } else {
+    area.innerHTML = lunchHtml + dinnerHtml;
+  }
+
+  area.querySelectorAll('.slot-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      area.querySelectorAll('.slot-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTime = btn.dataset.time;
+      updateConfirmState();
+    });
+  });
+  updateConfirmState();
+}
+
+/* ---------------- CONFIRM (FIREBASE) ---------------- */
+function updateConfirmState(){
+  const nameVal = document.getElementById('orderName').value.trim();
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = !(cart.length>0 && selectedDate && selectedTime && nameVal.length > 1);
+}
+
+document.getElementById('orderName').addEventListener('input', updateConfirmState);
+
+document.getElementById('confirmBtn').addEventListener('click', async ()=>{
+  const nameVal = document.getElementById('orderName').value.trim();
+  if(!(cart.length>0 && selectedDate && selectedTime && nameVal.length > 1)) return;
+  
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = true;
+  btn.textContent = 'Réservation en cours…';
+
+  try {
+    // Firebase Transaction : empêche 2 clients de réserver la même pizza en même temps
+    await db.runTransaction(async (transaction) => {
+      const slotRef = db.collection("slots").doc(`${selectedDate}_${selectedTime}`);
+      const slotDoc = await transaction.get(slotRef);
+      
+      let currentCount = 0;
+      if (slotDoc.exists) {
+        currentCount = slotDoc.data().count || 0;
+      }
+
+      // Vérification de la capacité en temps réel
+      if (currentCount + cart.length > MAX_PER_SLOT) {
+        throw "COMPLET";
+      }
+
+      // 1. On met à jour le compteur du créneau
+      transaction.set(slotRef, { count: currentCount + cart.length }, { merge: true });
+
+      // 2. On sauvegarde la commande complète pour le gérant
+      const orderId = 'order_' + Date.now();
+      const orderRef = db.collection("orders").doc(orderId);
+      transaction.set(orderRef, {
+        customerName: nameVal,
+        date: selectedDate, 
+        time: selectedTime, 
+        items: cart,
+        total: cart.reduce((s,i)=>s+i.total,0), 
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        status: "nouvelle" 
+      });
+    });
+
+    // Si on arrive ici, la transaction a réussi
+    const totalTxt = cart.reduce((s,i)=>s+i.total,0)+'€';
+    document.getElementById('modalText').innerHTML = 
+      `Merci <b>${nameVal}</b> ! Votre commande de <b>${cart.length} pizza${cart.length>1?'s':''}</b> (${totalTxt}) est bien confirmée pour le <b>${selectedDate.split('-').reverse().join('/')}</b> à <b>${selectedTime}</b>.<br><br>Le règlement se fait sur place à votre arrivée.`;
+    document.getElementById('modalOverlay').classList.add('open');
+
+    // Réinitialisation de l'interface
+    cart = []; 
+    selectedTime = null;
+    document.getElementById('orderName').value = "";
+    renderCart();
+    renderSlots();
+
+  } catch(e) {
+    if (e === "COMPLET") {
+      alert("Ce créneau vient juste d'être complété par une autre commande. Merci d'en choisir un autre.");
+      renderSlots(); 
+    } else {
+      console.error(e);
+      alert("Une erreur est survenue lors de la connexion. Merci de réessayer.");
+    }
+  } finally {
+    btn.textContent = 'Valider la réservation';
+  }
+});
+
+document.getElementById('modalCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('modalOverlay').classList.remove('open');
+});
+
+/* ---------------- INIT ---------------- */
+renderMenu();
+renderDates();
+renderCart();
+</script>
+</body>
+</html>
